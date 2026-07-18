@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String             @id @default(cuid())
+  email     String             @unique
+  name      String?
+  createdAt DateTime           @default(now())
+  resumes   Resume[]
+  sessions  InterviewSession[]
+  usage     UsageLimit?
+}
+
+model Resume {
+  id        String   @id @default(cuid())
+  userId    String
+  fileName  String
+  content   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model InterviewSession {
+  id          String            @id @default(cuid())
+  userId      String?
+  role        String
+  company     String
+  experience  String
+  stage       String
+  difficulty  String
+  duration    Int
+  status      String            @default("IN_PROGRESS")
+  createdAt   DateTime          @default(now())
+  completedAt DateTime?
+  user        User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  turns       InterviewTurn[]
+  report      EvaluationReport?
+}
+
+model InterviewTurn {
+  id        String           @id @default(cuid())
+  sessionId String
+  position  Int
+  question  String
+  answer    String
+  focus     String
+  createdAt DateTime         @default(now())
+  session   InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model EvaluationReport {
+  id          String           @id @default(cuid())
+  sessionId   String           @unique
+  overall     Int
+  clarity     Int
+  relevance   Int
+  depth       Int
+  strengths   String
+  improvements String
+  nextSteps   String
+  createdAt   DateTime         @default(now())
+  session     InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model UsageLimit {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  guestKey    String?  @unique
+  usedCount   Int      @default(0)
+  resetAt     DateTime
+  updatedAt   DateTime @updatedAt
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
